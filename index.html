@@ -22,6 +22,9 @@
       --highlight: #c76b3d;
       --highlight-soft: #fbefe8;
       --chart-muted: #9aafc1;
+      --map-water: #e7eff4;
+      --map-land: #d6e3dc;
+      --map-grid: #b7c9d1;
       --good: #28775d;
       --bad: #ad514b;
       --shadow: 0 12px 32px rgb(23 43 69 / 6%);
@@ -40,6 +43,9 @@
       --highlight: #e29a70;
       --highlight-soft: #422f29;
       --chart-muted: #708da4;
+      --map-water: #1c3040;
+      --map-land: #2b493f;
+      --map-grid: #496273;
       --good: #72bd9c;
       --bad: #e1847c;
       --shadow: 0 12px 32px rgb(0 0 0 / 18%);
@@ -63,9 +69,9 @@
     .subtle { color: var(--muted); }
     .answer { margin: 1rem 0 1.25rem; padding: .9rem 1.1rem; border-left: 4px solid var(--highlight); background: var(--highlight-soft); border-radius: 0 10px 10px 0; }
     .answer strong { color: var(--accent-dark); }
-    .chart-scroll { overflow-x: auto; padding: .35rem 0 .65rem; }
+    .chart-scroll { min-width: 0; padding: .35rem 0 .65rem; }
     .chart-scroll + .table-wrap { margin-top: .5rem; }
-    svg { display: block; min-width: 720px; width: 100%; height: auto; }
+    svg { display: block; min-width: 0; width: 100%; height: auto; }
     .gridline { stroke: var(--line); stroke-width: 1; }
     .axis-label, .value-label { fill: var(--muted); font-size: 12px; }
     .label { fill: var(--ink); font-size: 12px; font-weight: 600; }
@@ -89,7 +95,7 @@
     .slope-answer { stroke: var(--highlight); }
     .median-guide { stroke: var(--highlight); stroke-width: 4; }
     .median-dot { fill: var(--highlight); }
-    .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
+    .table-wrap { min-width: 0; overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
     table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
     th, td { padding: .8rem .75rem; border-bottom: 1px solid var(--line); text-align: left; }
     th { background: var(--page); color: var(--muted); font-size: .76rem; font-weight: 700; letter-spacing: .055em; text-transform: uppercase; }
@@ -121,7 +127,9 @@
     .dashboard-grid > div { min-width: 0; }
     .map-panel { min-width: 0; border: 1px solid var(--line); border-radius: 12px; padding: 1rem; background: var(--page); }
     .map-panel h3 { margin: 0 0 .75rem; }
-    #location-map { min-width: 0; width: 100%; height: auto; background: var(--accent-soft); border-radius: 8px; }
+    #location-map { min-width: 0; width: 100%; height: auto; background: var(--map-water); border-radius: 8px; }
+    .map-grid { stroke: var(--map-grid); stroke-width: 1; stroke-dasharray: 4 5; }
+    .map-land { fill: var(--map-land); stroke: var(--map-grid); stroke-width: 2; stroke-linejoin: round; }
     .map-point { cursor: pointer; fill: var(--accent); stroke: var(--panel); stroke-width: 2; transition: fill .16s ease; }
     .map-point:hover, .map-point.selected { fill: var(--highlight); }
     .map-point:focus-visible { outline: none; stroke: var(--focus); stroke-width: 4; }
@@ -169,9 +177,56 @@
       .controls > .button { flex: 1 1 calc(50% - .5rem); }
       .range-row { gap: .75rem; }
       .range-row .field { min-width: 0; }
-      .chart-scroll { margin-inline: -.15rem; }
-      .chart-scroll > svg:not(#location-map) { min-width: 680px; }
-      .table-wrap { overscroll-behavior-inline: contain; }
+      .chart-scroll { overflow: hidden; margin-inline: -.15rem; }
+      .chart-scroll > svg:not(#location-map) .axis-label,
+      .chart-scroll > svg:not(#location-map) .value-label { font-size: 20px !important; }
+      .chart-scroll > svg:not(#location-map) .label { font-size: 14px !important; }
+      #location-map text { font-size: 22px !important; }
+      .table-wrap { overflow: visible; border: 0; }
+      table { border-collapse: separate; border-spacing: 0; }
+      thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+      }
+      tbody { display: grid; gap: .65rem; }
+      tbody tr {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: var(--panel);
+      }
+      tbody td {
+        display: grid;
+        min-width: 0;
+        gap: .15rem;
+        padding: .55rem;
+        border-bottom: 1px solid var(--line);
+        text-align: left !important;
+        white-space: normal !important;
+        overflow-wrap: anywhere;
+        font-size: .82rem;
+      }
+      tbody td::before {
+        color: var(--muted);
+        content: attr(data-label);
+        font-size: .62rem;
+        font-weight: 700;
+        letter-spacing: .04em;
+        text-transform: uppercase;
+      }
+      tbody td:first-child { grid-column: 1 / -1; background: var(--page); font-weight: 700; }
+      tbody td.empty-state { grid-column: 1 / -1; border: 0; }
+      tbody tr:last-child td { border-bottom: 1px solid var(--line); }
+      tbody tr:last-child td:last-child { border-bottom: 0; }
     }
   </style>
 </head>
@@ -203,7 +258,7 @@
 
     <section class="panel" id="dashboard-filters" aria-labelledby="filter-heading">
       <h2 id="filter-heading">Explore and compare sales</h2>
-      <p class="subtle">Filters apply together to the summary, map, comparison, and results table.</p>
+      <p class="subtle">Filters apply together to the summary, map, comparison, and results table. The dashboard median uses valid-price sales; matching-row and valid-price counts are shown separately.</p>
       <p id="loading-status" class="loading-status" role="status" aria-live="polite">Loading home sales data…</p>
       <div class="controls">
         <div class="field"><label for="filter-location">Location</label><select id="filter-location"><option value="">All locations</option></select></div>
@@ -228,7 +283,8 @@
         </div>
         <div class="map-panel">
           <h3>Location map</h3>
-          <svg id="location-map" role="img" aria-label="Interactive location map"></svg>
+          <svg id="location-map" role="img" aria-label="Interactive map of sale locations across the contiguous United States"></svg>
+          <p class="subtle">Approximate contiguous U.S. outline with longitude and latitude guides; each point is placed at its city's median sale coordinates.</p>
           <p id="map-status" class="subtle">Select a location point to filter the dashboard.</p>
         </div>
       </div>
@@ -301,7 +357,7 @@
     <section class="panel" id="q6">
       <h2>Q6. Annual property-tax burden by campus area</h2>
       <p id="q6-answer" class="answer" role="status">Calculating…</p>
-      <p class="subtle">Tax total divided by sale-price total for filtered sales, shown as a percentage.</p>
+      <p class="subtle">For each campus area, total annual tax divided by total sale price across the full dataset, using valid-price rows with annual tax greater than zero and less than 10% of sale price. This fixed analysis is independent of the dashboard filters.</p>
       <div class="chart-scroll"><svg id="q6-chart" role="img" aria-label="Q6 tax burden by campus area"></svg></div>
       <div class="table-wrap"><table><thead><tr><th>Campus area</th><th>Sales used</th><th>Tax as % of sale price</th></tr></thead><tbody id="q6-table"></tbody></table></div>
     </section>
@@ -354,7 +410,7 @@
       <div class="methods">
         <details open>
           <summary>Price rules</summary>
-          <p>Analysis medians and the dashboard summary use sale prices of at least $10,000 and no more than $5,000,000, inclusive. This excludes implausibly low and high values documented in the data description. Dashboard filter prices use the same bounds unless a user sets different controls.</p>
+          <p>Unless a question explicitly uses all rows, sale-price analyses include prices from $10,000 through $5,000,000, inclusive. Q2, Q3, and Q9 use all rows as specified. The dashboard can filter matching rows outside the valid-price range; its median and city chart use only valid-price sales, and the dashboard reports both the total matching rows and valid-price sales count.</p>
         </details>
         <details>
           <summary>Days on market</summary>
@@ -626,6 +682,18 @@
         if (!response.ok) throw new Error(`Dataset request failed (${response.status})`);
         const allRows = parseCsv(await response.text());
         const validRows = allRows.filter(validPrice);
+        document.querySelectorAll("table").forEach((table) => {
+          const labelCells = () => {
+            const labels = [...table.querySelectorAll("thead th")].map((cell) => cell.textContent.trim());
+            table.querySelectorAll("tbody tr").forEach((row) => {
+              [...row.cells].forEach((cell, index) => {
+                if (!cell.classList.contains("empty-state") && labels[index]) cell.dataset.label = labels[index];
+              });
+            });
+          };
+          labelCells();
+          new MutationObserver(labelCells).observe(table.tBodies[0], { childList: true });
+        });
         loadingStatus.hidden = true;
 
         // Part 3 dashboard filters
@@ -746,23 +814,52 @@
         function renderMap(filtered) {
           const svg = document.querySelector("#location-map");
           const width = 600, height = 360, pad = 30;
+          const west = -125, east = -66, south = 24, north = 50;
+          const longitudeScale = Math.cos(38 * Math.PI / 180);
+          const projectedWidth = (east - west) * longitudeScale;
+          const projectedHeight = north - south;
+          const scale = Math.min((width - pad * 2) / projectedWidth, (height - pad * 2) / projectedHeight);
+          const offsetX = (width - projectedWidth * scale) / 2;
+          const project = (longitude, latitude) => ({
+            x: offsetX + (longitude - west) * longitudeScale * scale,
+            y: height - pad - (latitude - south) * scale
+          });
           const points = [...group(allRows, cityKey).entries()].map(([name, rows]) => {
-            const lat = mean(rows.map((row) => Number(row.latitude)).filter(Number.isFinite));
-            const lng = mean(rows.map((row) => Number(row.longitude)).filter(Number.isFinite));
+            const lat = median(rows.map((row) => Number(row.latitude)).filter(Number.isFinite));
+            const lng = median(rows.map((row) => Number(row.longitude)).filter(Number.isFinite));
             const count = filtered.filter((row) => cityKey(row) === name).length;
             return { name, lat, lng, count };
           }).filter((item) => Number.isFinite(item.lat) && Number.isFinite(item.lng));
-          const lats = points.map((item) => item.lat), lngs = points.map((item) => item.lng);
-          const minLat = Math.min(...lats), maxLat = Math.max(...lats), minLng = Math.min(...lngs), maxLng = Math.max(...lngs);
           const maxCount = Math.max(1, ...points.map((item) => item.count));
+          const outline = [
+            [-124.7, 48.5], [-123, 42], [-120, 39], [-117, 34], [-117, 32], [-111, 32],
+            [-108, 31.3], [-106, 31.8], [-103, 29.8], [-100, 29], [-97, 26], [-97, 29],
+            [-94, 29], [-91, 29], [-89, 30], [-85, 30], [-82, 25], [-80, 25], [-80, 30],
+            [-78, 33], [-76, 35], [-75, 39], [-74, 41], [-71, 42], [-69, 45], [-73, 45],
+            [-75, 44], [-78, 43], [-80, 42], [-82, 42], [-84, 45], [-88, 47], [-90, 47],
+            [-93, 49], [-97, 49], [-104, 49], [-110, 49], [-117, 49], [-123, 49]
+          ];
           svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
-          const parts = [`<rect x="0" y="0" width="${width}" height="${height}" rx="8" fill="none" stroke="var(--line)"></rect>`];
+          const parts = [`<rect x="0" y="0" width="${width}" height="${height}" rx="8" fill="var(--map-water)"></rect>`];
+          parts.push(`<path class="map-land" d="${outline.map(([longitude, latitude], index) => {
+            const point = project(longitude, latitude);
+            return `${index ? "L" : "M"}${point.x},${point.y}`;
+          }).join(" ")} Z"></path>`);
+          for (let longitude = -120; longitude <= -70; longitude += 10) {
+            const { x } = project(longitude, south);
+            parts.push(`<line class="map-grid" x1="${x}" y1="${pad}" x2="${x}" y2="${height - pad}"></line>`);
+            parts.push(`<text class="axis-label" x="${x}" y="${height - 8}" text-anchor="middle">${Math.abs(longitude)}°W</text>`);
+          }
+          for (let latitude = 30; latitude <= 45; latitude += 5) {
+            const { y } = project(west, latitude);
+            parts.push(`<line class="map-grid" x1="${pad}" y1="${y}" x2="${width - pad}" y2="${y}"></line>`);
+            parts.push(`<text class="axis-label" x="8" y="${y + 4}" text-anchor="start">${latitude}°N</text>`);
+          }
           points.forEach((item) => {
-            const x = pad + (item.lng - minLng) / (maxLng - minLng || 1) * (width - pad * 2);
-            const y = height - pad - (item.lat - minLat) / (maxLat - minLat || 1) * (height - pad * 2);
+            const { x, y } = project(item.lng, item.lat);
             const radius = 7 + 13 * item.count / maxCount;
             const selected = locationSelect.value === item.name ? " selected" : "";
-            parts.push(`<circle class="map-point${selected}" data-city="${item.name}" cx="${x}" cy="${y}" r="${radius}" tabindex="0" role="button" aria-pressed="${locationSelect.value === item.name}" aria-label="Filter by ${item.name}, ${integer.format(item.count)} matching sales"><title>${item.name}: ${integer.format(item.count)} filtered sales</title></circle>`);
+            parts.push(`<circle class="map-point${selected}" data-city="${item.name}" cx="${x}" cy="${y}" r="${radius}" tabindex="0" role="button" aria-pressed="${locationSelect.value === item.name}" aria-label="Filter by ${item.name}, ${integer.format(item.count)} matching sales"><title>${item.name}: ${decimal.format(item.lat)}° N, ${decimal.format(Math.abs(item.lng))}° W; ${integer.format(item.count)} matching sales</title></circle>`);
             const anchor = x < 65 ? "start" : (x > width - 65 ? "end" : "middle");
             const labelX = x < 65 ? x + radius + 4 : (x > width - 65 ? x - radius - 4 : x);
             const labelY = Math.max(17, y - radius - 4);
@@ -809,18 +906,18 @@
             const rows = filtered.filter((row) => cityKey(row) === city);
             const prices = rows.map((row) => Number(row.sale_price)).filter((price) => Number.isFinite(price) && price >= PRICE_MIN && price <= PRICE_MAX);
             const days = rows.map((row) => row.list_date && row.contract_date ? (Date.parse(row.contract_date) - Date.parse(row.list_date)) / 86400000 : null).filter((value) => Number.isFinite(value));
-            return { sales: rows.length, price: median(prices), days: median(days) };
+            return { sales: rows.length, validPriceSales: prices.length, price: median(prices), days: median(days) };
           };
           const ca = compare(compareA.value), cb = compare(compareB.value);
           document.querySelector("#comparison-output").innerHTML = [
             [compareA.value, ca], [compareB.value, cb]
-          ].map(([name, values]) => `<div class="comparison-card"><h3>${name}</h3><strong>${values.price == null ? "No median" : currency.format(values.price)}</strong><span class="subtle">Median sale price</span><p>${integer.format(values.sales)} sales<br>${values.days == null ? "No days-on-market median" : decimal.format(values.days) + " median days"}</p></div>`).join("");
+          ].map(([name, values]) => `<div class="comparison-card"><h3>${name}</h3><strong>${values.price == null ? "No median" : currency.format(values.price)}</strong><span class="subtle">Median sale price (${integer.format(values.validPriceSales)} valid-price sales)</span><p>${integer.format(values.sales)} rows matching dashboard filters<br>${values.days == null ? "No days-on-market median" : decimal.format(values.days) + " median days"}</p></div>`).join("");
         }
 
         function applyDashboard() {
           const filtered = getFilteredRows();
           const prices = filtered.map((row) => Number(row.sale_price)).filter((price) => Number.isFinite(price) && price >= PRICE_MIN && price <= PRICE_MAX);
-          document.querySelector("#dashboard-kpis").innerHTML = `<div class="metric"><strong>${prices.length ? currency.format(median(prices)) : "No sales"}</strong><span>Median sale price</span></div><div class="metric"><strong>${integer.format(filtered.length)}</strong><span>Number of sales</span></div>`;
+          document.querySelector("#dashboard-kpis").innerHTML = `<div class="metric"><strong>${prices.length ? currency.format(median(prices)) : "No sales"}</strong><span>Median sale price (${integer.format(prices.length)} valid-price sales)</span></div><div class="metric"><strong>${integer.format(filtered.length)}</strong><span>Rows matching filters</span></div><div class="metric"><strong>${integer.format(prices.length)}</strong><span>Valid-price sales</span></div>`;
           const byCity = [...group(filtered, cityKey).entries()].map(([name, rows]) => ({
             name, median: median(rows.map((row) => Number(row.sale_price)).filter((price) => Number.isFinite(price) && price >= PRICE_MIN && price <= PRICE_MAX))
           })).filter((item) => item.median != null).sort((a, b) => b.median - a.median);
