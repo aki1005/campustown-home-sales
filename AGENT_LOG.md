@@ -41,3 +41,9 @@ Copy this outline for each entry:
 - **Asked:** "part3还有哪些没做完 继续"
 - **Agent produced:** Completed the remaining Part 3 browser checks for location, feature, living-area, comparison, reset, and table-sort interactions, and checked the page at mobile width.
 - **Checked or changed:** Found and fixed mobile horizontal overflow caused by the filtered chart's minimum width inside the dashboard grid by allowing the grid child to shrink. The local browser now reports no horizontal overflow at 390px, loads 19 locations and 35,371 default matching sales, and all tested controls update the dashboard.
+
+## 2026-11-30: Fixing submission and mobile review findings
+
+- **Asked:** "解决下面的问题"
+- **Agent produced:** Rewrote the README for repository visitors, changed mobile charts and tables to fit the viewport, switched map points to median city coordinates and added a contiguous-U.S. outline with coordinate guides, clarified dashboard matching-row versus valid-price counts, and corrected the fixed Q6 methodology text.
+- **Checked or changed:** Kept all changes on a separate feature branch. Verified the P1 figures still match the CSV, checked for leftover README placeholders and horizontal-scroll chart rules, and ran whitespace and browser-layout checks.
