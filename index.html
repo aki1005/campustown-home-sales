@@ -64,6 +64,7 @@
     .answer { margin: 1rem 0 1.25rem; padding: .9rem 1.1rem; border-left: 4px solid var(--highlight); background: var(--highlight-soft); border-radius: 0 10px 10px 0; }
     .answer strong { color: var(--accent-dark); }
     .chart-scroll { overflow-x: auto; padding: .35rem 0 .65rem; }
+    .chart-scroll + .table-wrap { margin-top: .5rem; }
     svg { display: block; min-width: 720px; width: 100%; height: auto; }
     .gridline { stroke: var(--line); stroke-width: 1; }
     .axis-label, .value-label { fill: var(--muted); font-size: 12px; }
@@ -284,7 +285,7 @@
     <section class="panel" id="q4">
       <h2>Q4. Median sale-price change by campus area, 2024–2025</h2>
       <p id="q4-answer" class="answer" role="status">Calculating…</p>
-      <p class="subtle">Slope chart: left point is 2024 median and right point is 2025 median.</p>
+      <p class="subtle">Each row compares the 2024 and 2025 median sale prices for one campus area.</p>
       <div class="chart-scroll"><svg id="q4-chart" role="img" aria-label="Q4 campus median sale prices by year"></svg></div>
       <div class="table-wrap"><table><thead><tr><th>Campus area</th><th>2024 median</th><th>2025 median</th><th>Change</th></tr></thead><tbody id="q4-table"></tbody></table></div>
     </section>
@@ -462,7 +463,8 @@
 
     function renderHorizontalBars(svgId, items, valueFn, labelFn, formatter, options = {}) {
       const svg = document.querySelector(svgId);
-      const width = 900, left = 170, right = 110, top = 18, rowHeight = 34;
+      const width = 900, right = 110, top = 18, rowHeight = 34;
+      const left = Math.max(170, ...items.map((item) => labelFn(item).length * 7.2 + 18));
       if (!items.length) {
         svg.setAttribute("viewBox", `0 0 ${width} 120`);
         svg.innerHTML = `<text class="label" x="${width / 2}" y="66" text-anchor="middle">${options.emptyLabel || "No matching sales"}</text>`;
@@ -524,45 +526,53 @@
 
     function renderSlopeChart(items) {
       const svg = document.querySelector("#q4-chart");
-      const width = 1000, left = 180, right = 800, top = 35, bottom = 500;
+      const width = 1200, left = 355, right = 80, top = 48, rowHeight = 44;
       const allValues = items.flatMap((item) => [item.median2024, item.median2025]).filter((v) => v != null);
-      const min = Math.min(...allValues) * .95, max = Math.max(...allValues) * 1.05;
-      const xScale = (value) => top + (bottom - top) * (value - min) / (max - min);
-      svg.setAttribute("viewBox", `0 0 ${width} ${bottom + 50}`);
+      const min = Math.min(...allValues) * .9, max = Math.max(...allValues) * 1.1;
+      const plotWidth = width - left - right;
+      const xScale = (value) => left + plotWidth * (value - min) / (max - min);
       const sorted = [...items].sort((a, b) => b.change - a.change);
       const largest = sorted[0];
+      const height = top + sorted.length * rowHeight + 72;
+      svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
       const parts = [
-        `<text class="label" x="${width / 2}" y="16" text-anchor="middle" font-size="14">Median sale price by campus area</text>`,
-        `<text class="label" x="${left}" y="20" text-anchor="middle">2024</text>`,
-        `<text class="label" x="${right}" y="20" text-anchor="middle">2025</text>`,
-        `<text class="axis-label" x="${(left + right) / 2}" y="${bottom + 43}" text-anchor="middle">Sale price (USD); line joins 2024 and 2025 medians</text>`
+        `<text class="label" x="${width / 2}" y="18" text-anchor="middle" font-size="14">Median sale price by campus area</text>`
       ];
+      for (let i = 0; i <= 5; i++) {
+        const value = min + (max - min) * i / 5;
+        const x = xScale(value);
+        parts.push(`<line class="gridline" x1="${x}" y1="${top - 12}" x2="${x}" y2="${height - 60}"></line>`);
+        parts.push(`<text class="axis-label" x="${x}" y="${height - 36}" text-anchor="middle">${currency.format(value)}</text>`);
+      }
       sorted.forEach((item, i) => {
-        if (item.median2024 == null || item.median2025 == null) return;
-        const y = 55 + i * 38;
-        const y1 = xScale(item.median2024), y2 = xScale(item.median2025);
+        const y = top + i * rowHeight + 14;
+        const x1 = xScale(item.median2024), x2 = xScale(item.median2025);
         parts.push(`<text class="label" x="${left - 12}" y="${y + 4}" text-anchor="end">${item.name}</text>`);
         const lineClass = item.name === largest.name ? "slope-answer" : (item.change < 0 ? "slope-negative" : "slope-positive");
-        parts.push(`<line class="${lineClass}" x1="${left}" y1="${y1}" x2="${right}" y2="${y2}" stroke-width="3"><title>${item.name}: ${currency.format(item.median2024)} to ${currency.format(item.median2025)} (${item.change >= 0 ? "+" : ""}${decimal.format(item.change)}%)</title></line>`);
-        parts.push(`<circle class="slope-2024" cx="${left}" cy="${y1}" r="${item.name === largest.name ? 7 : 5}"><title>2024 ${item.name}: ${currency.format(item.median2024)}</title></circle>`);
-        parts.push(`<circle class="slope-2025" cx="${right}" cy="${y2}" r="${item.name === largest.name ? 7 : 5}"><title>2025 ${item.name}: ${currency.format(item.median2025)}; ${item.change >= 0 ? "+" : ""}${decimal.format(item.change)}%</title></circle>`);
-        parts.push(`<text class="value-label" x="${left + 10}" y="${y1 - 7}">${currency.format(item.median2024)}</text>`);
-        parts.push(`<text class="value-label" x="${right + 10}" y="${y2 - 7}">${currency.format(item.median2025)} (${item.change >= 0 ? "+" : ""}${decimal.format(item.change)}%)</text>`);
+        const radius = item.name === largest.name ? 7 : 5;
+        parts.push(`<line class="${lineClass}" x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke-width="3"><title>${item.name}: ${currency.format(item.median2024)} to ${currency.format(item.median2025)} (${item.change >= 0 ? "+" : ""}${decimal.format(item.change)}%)</title></line>`);
+        parts.push(`<circle class="slope-2024" cx="${x1}" cy="${y}" r="${radius}"><title>2024 ${item.name}: ${currency.format(item.median2024)}</title></circle>`);
+        parts.push(`<circle class="slope-2025" cx="${x2}" cy="${y}" r="${radius}"><title>2025 ${item.name}: ${currency.format(item.median2025)}; ${item.change >= 0 ? "+" : ""}${decimal.format(item.change)}%</title></circle>`);
+        const label2024Anchor = x1 - left < 75 ? "start" : (width - right - x1 < 75 ? "end" : "middle");
+        const label2025Anchor = x2 - left < 75 ? "start" : (width - right - x2 < 75 ? "end" : "middle");
+        parts.push(`<text class="value-label" x="${x1}" y="${y - 9}" text-anchor="${label2024Anchor}">${currency.format(item.median2024)}</text>`);
+        parts.push(`<text class="value-label" x="${x2}" y="${y + 17}" text-anchor="${label2025Anchor}">${currency.format(item.median2025)}</text>`);
       });
+      parts.push(`<text class="axis-label" x="${left + plotWidth / 2}" y="${height - 14}" text-anchor="middle">Median sale price (USD); markers show 2024 and 2025</text>`);
       svg.innerHTML = parts.join("");
     }
 
     function renderDotPlot(items) {
       const svg = document.querySelector("#q5-chart");
-      const width = 900, left = 260, right = 90, top = 20, rowHeight = 38;
-      const height = top + items.length * rowHeight + 35, plotWidth = width - left - right;
+      const width = 1000, left = Math.max(260, ...items.map((item) => item.name.length * 7.2 + 18)), right = 100, top = 20, rowHeight = 38;
+      const height = top + items.length * rowHeight + 58, plotWidth = width - left - right;
       const max = Math.max(...items.map((item) => item.median)) * 1.08;
       const slowest = Math.max(...items.map((item) => item.median));
       const fastest = Math.min(...items.map((item) => item.median));
       svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
       const parts = [
         `<text class="label" x="${width / 2}" y="12" text-anchor="middle" font-size="14">Median days on market by campus area</text>`,
-        `<text class="axis-label" x="${left + plotWidth / 2}" y="${height - 2}" text-anchor="middle">Median days from listing to contract</text>`
+        `<text class="axis-label" x="${left + plotWidth / 2}" y="${height - 4}" text-anchor="middle">Median days from listing to contract</text>`
       ];
       for (let i = 0; i <= 5; i++) {
         const x = left + plotWidth * i / 5;
@@ -582,7 +592,7 @@
 
     function renderLineChart(svgId, items, options = {}) {
       const svg = document.querySelector(svgId);
-      const width = 900, left = 65, right = 35, top = 42, bottom = 78;
+      const width = 900, left = 105, right = 35, top = 42, bottom = 78;
       const height = 400, plotWidth = width - left - right, plotHeight = height - top - bottom;
       const max = Math.max(1, ...items.map((item) => item.count));
       svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
@@ -592,7 +602,7 @@
         return { ...item, x, y };
       });
       const parts = [`<text class="label" x="${width / 2}" y="18" text-anchor="middle" font-size="14">${options.title || "Monthly sales"}</text>`,
-        `<text class="axis-label" x="15" y="${height / 2}" text-anchor="middle" transform="rotate(-90 15 ${height / 2})">Completed sales</text>`,
+        `<text class="axis-label" x="48" y="${height / 2}" text-anchor="middle" transform="rotate(-90 48 ${height / 2})">Completed sales</text>`,
         `<text class="axis-label" x="${width / 2}" y="${height - 4}" text-anchor="middle">Closing month</text>`];
       for (let i = 0; i <= 5; i++) {
         const y = top + plotHeight * i / 5;
@@ -753,7 +763,10 @@
             const radius = 7 + 13 * item.count / maxCount;
             const selected = locationSelect.value === item.name ? " selected" : "";
             parts.push(`<circle class="map-point${selected}" data-city="${item.name}" cx="${x}" cy="${y}" r="${radius}" tabindex="0" role="button" aria-pressed="${locationSelect.value === item.name}" aria-label="Filter by ${item.name}, ${integer.format(item.count)} matching sales"><title>${item.name}: ${integer.format(item.count)} filtered sales</title></circle>`);
-            parts.push(`<text class="axis-label" x="${x}" y="${y - radius - 4}" text-anchor="middle">${item.name.split(",")[0]}</text>`);
+            const anchor = x < 65 ? "start" : (x > width - 65 ? "end" : "middle");
+            const labelX = x < 65 ? x + radius + 4 : (x > width - 65 ? x - radius - 4 : x);
+            const labelY = Math.max(17, y - radius - 4);
+            parts.push(`<text class="axis-label" x="${labelX}" y="${labelY}" text-anchor="${anchor}">${item.name.split(",")[0]}</text>`);
           });
           svg.innerHTML = parts.join("");
           svg.querySelectorAll(".map-point").forEach((point) => {
