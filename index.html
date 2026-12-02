@@ -107,6 +107,7 @@
     footer { padding: 1rem 0 2.5rem; color: var(--muted); font-size: .9rem; border-top: 1px solid var(--line); }
     footer a { color: var(--accent-dark); }
     .controls { display: flex; flex-wrap: wrap; gap: .85rem; align-items: end; margin: 1.1rem 0 1.25rem; }
+    .mobile-sort { display: none; }
     .field { display: grid; flex: 1 1 150px; min-width: min(100%, 145px); gap: .4rem; }
     .field label { color: var(--muted); font-size: .82rem; font-weight: 700; }
     .field input:not([type="range"]), .field select { width: 100%; min-height: 44px; border: 1px solid var(--line); border-radius: 9px; background-color: var(--panel); color: var(--ink); padding: .6rem .75rem; font: inherit; }
@@ -177,6 +178,7 @@
       .controls > .button { flex: 1 1 calc(50% - .5rem); }
       .range-row { gap: .75rem; }
       .range-row .field { min-width: 0; }
+      .mobile-sort { display: grid; grid-template-columns: minmax(0, 1fr) minmax(110px, .65fr); gap: .65rem; margin: 0 0 .75rem; }
       .chart-scroll { overflow: hidden; margin-inline: -.15rem; }
       .chart-scroll > svg:not(#location-map) .axis-label,
       .chart-scroll > svg:not(#location-map) .value-label { font-size: 20px !important; }
@@ -299,6 +301,26 @@
     <section class="panel" id="results" aria-labelledby="results-heading">
       <h2 id="results-heading">Filtered results</h2>
       <p id="results-count" class="subtle" aria-live="polite"></p>
+      <div class="mobile-sort" aria-label="Sort filtered results">
+        <div class="field">
+          <label for="mobile-sort-key">Sort by</label>
+          <select id="mobile-sort-key">
+            <option value="address_street">Address</option>
+            <option value="city">Location</option>
+            <option value="sale_date">Sale date</option>
+            <option value="sale_price">Sale price</option>
+            <option value="beds">Beds</option>
+            <option value="living_area_sqft">Living area</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="mobile-sort-direction">Direction</label>
+          <select id="mobile-sort-direction">
+            <option value="asc">Ascending</option>
+            <option value="desc">Descending</option>
+          </select>
+        </div>
+      </div>
       <div class="table-wrap">
         <table id="results-table">
           <thead><tr>
@@ -987,8 +1009,22 @@
           const key = button.dataset.sort;
           tableSort.direction = tableSort.key === key && tableSort.direction === "asc" ? "desc" : "asc";
           tableSort.key = key;
+          document.querySelector("#mobile-sort-key").value = key;
+          document.querySelector("#mobile-sort-direction").value = tableSort.direction;
           renderTable(getFilteredRows());
         }));
+        const mobileSortKey = document.querySelector("#mobile-sort-key");
+        const mobileSortDirection = document.querySelector("#mobile-sort-direction");
+        mobileSortKey.value = tableSort.key;
+        mobileSortDirection.value = tableSort.direction;
+        mobileSortKey.addEventListener("change", () => {
+          tableSort.key = mobileSortKey.value;
+          renderTable(getFilteredRows());
+        });
+        mobileSortDirection.addEventListener("change", () => {
+          tableSort.direction = mobileSortDirection.value;
+          renderTable(getFilteredRows());
+        });
 
         const savedTheme = localStorage.getItem("campustown-theme");
         const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
